@@ -221,6 +221,7 @@ details.io .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
           <option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4" selected>4/4</option><option value="5/4">5/4</option><option value="6/4">6/4</option>
           <option value="2/2">2/2</option><option value="3/2">3/2</option><option value="6/8">6/8</option><option value="12/8">12/8</option>
         </select>
+          <label class="opt"><input type="checkbox" id="keyFollow" checked>조를 바꾸면 음도 함께 이동</label>
         </div></details>
         <details class="dd"><summary>임시표 · 붙임줄</summary><div class="panel">
 
@@ -1730,7 +1731,26 @@ details.io .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     sel.forEach(function (n) { if (notes.indexOf(n) < 0) sel.delete(n); });
     changed();
   });
-  $('keySel').addEventListener('change', function () { snap(); keySig = Number($('keySel').value); changed(); });
+  function tonicPc(k) { return (((k * 7) % 12) + 12) % 12; }
+  $('keySel').addEventListener('change', function () {
+    snap();
+    var old = keySig, nk = Number($('keySel').value);
+    keySig = nk;
+    if ($('keyFollow').checked && notes.length && nk !== old) {
+      var sh = tonicPc(nk) - tonicPc(old);
+      if (sh > 5) sh -= 12; if (sh < -6) sh += 12;
+      var lost = 0;
+      notes.forEach(function (n) {
+        if (n.rest) return;
+        var m = stepToMidi(n.step, n.alt) + sh, sp = spellMidi(m, sh > 0), g = 0;
+        while ((sp.step < STEP_MIN || sp.step > STEP_MAX) && g++ < 3) { m += sp.step < STEP_MIN ? 12 : -12; sp = spellMidi(m, sh > 0); }
+        if (sp.step < STEP_MIN || sp.step > STEP_MAX) { lost++; return; }
+        n.step = sp.step; n.alt = sp.alt;
+      });
+      say('음 ' + (sh > 0 ? '+' : '') + sh + '반음 이동' + (lost ? ' (범위를 벗어난 ' + lost + '개는 그대로)' : ''));
+    }
+    changed();
+  });
   $('tsSel').addEventListener('change', function () {
     var p = $('tsSel').value.split('/'); snap(); setTime(Number(p[0]), Number(p[1]));
     var mx = 0; notes.forEach(function (n) { mx = Math.max(mx, n.start + n.dur); });
