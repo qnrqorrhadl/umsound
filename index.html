@@ -76,7 +76,6 @@ body { margin: 0; }
 }
 
 body {
-  margin: 0;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
@@ -138,6 +137,7 @@ input[type="range"] { accent-color: var(--accent); }
 .sbtn.dyn { font: italic 700 14px var(--font-display); min-width: 38px; padding: 0 8px; }
 select.sel { font: inherit; font-size: 13px; min-height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .status { margin: 8px 0 0; min-height: 1.6em; font: 500 13px var(--font-mono); color: var(--accent); }
+.kk { font: 500 11px var(--font-mono); opacity: 0.6; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 1.5; }
 .sbtn.warn { border-color: var(--c3); color: var(--c3); }
 .tools { position: relative; z-index: 5; }
 details.dd { position: relative; }
@@ -196,13 +196,13 @@ details.io .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
         <label class="opt" style="--v: var(--cb)"><input type="radio" name="voice" value="3"><span class="dot"></span>저음</label>
       </div>
       <div class="group" role="radiogroup" aria-label="음표 길이">
-        <span class="lab">길이 (2~7)</span>
-        <label class="opt"><input type="radio" name="ntype" value="4">온음표</label>
-        <label class="opt"><input type="radio" name="ntype" value="2">2분</label>
-        <label class="opt"><input type="radio" name="ntype" value="1" checked>4분</label>
-        <label class="opt"><input type="radio" name="ntype" value="0.5">8분</label>
-        <label class="opt"><input type="radio" name="ntype" value="0.25">16분</label>
-        <label class="opt"><input type="radio" name="ntype" value="0.125">32분</label>
+        <span class="lab">길이 ([ ] 키)</span>
+        <label class="opt"><input type="radio" name="ntype" value="4">온음표 <span class="kk">7</span></label>
+        <label class="opt"><input type="radio" name="ntype" value="2">2분 <span class="kk">6</span></label>
+        <label class="opt"><input type="radio" name="ntype" value="1" checked>4분 <span class="kk">5</span></label>
+        <label class="opt"><input type="radio" name="ntype" value="0.5">8분 <span class="kk">4</span></label>
+        <label class="opt"><input type="radio" name="ntype" value="0.25">16분 <span class="kk">3</span></label>
+        <label class="opt"><input type="radio" name="ntype" value="0.125">32분 <span class="kk">2</span></label>
         <label class="opt"><input type="checkbox" id="dotted">점음표 (.)</label>
         <button class="sbtn" id="restBtn" type="button">쉼표 (0)</button>
       </div>
@@ -1936,6 +1936,12 @@ details.io .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     var DK = { '2': 0.125, '3': 0.25, '4': 0.5, '5': 1, '6': 2, '7': 4 };
     if (DK[k] !== undefined) {
       var r = document.querySelector('input[name="ntype"][value="' + DK[k] + '"]'); r.checked = true;
+      if (!inputMode && sel.size) { snap(); sel.forEach(function (n) { n.dur = curDur(); }); changed(); }
+      edDirty = true; return;
+    }
+    if (k === '[' || k === ']') {   // 길이를 한 단계 짧게 / 길게
+      var DL = [0.125, 0.25, 0.5, 1, 2, 4], ci = DL.indexOf(curGrid()), ni = clamp(ci + (k === ']' ? 1 : -1), 0, 5);
+      document.querySelector('input[name="ntype"][value="' + DL[ni] + '"]').checked = true;
       if (!inputMode && sel.size) { snap(); sel.forEach(function (n) { n.dur = curDur(); }); changed(); }
       edDirty = true; return;
     }
